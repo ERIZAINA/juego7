@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Investigación y análisis de la HTA en AP</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-pink-200 min-h-screen flex items-center justify-center">
+
+<!-- Ranking -->
+<div class="fixed top-4 right-4 bg-white p-4 rounded-xl shadow-xl w-64 text-sm">
+  <h3 class="font-bold mb-2">🏆 Ranking</h3>
+  <ul id="ranking"></ul>
+</div>
+
+<div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-2xl text-center">
+
+<!-- Inicio -->
+<div id="inicio">
+  <div class="text-6xl mb-4">😊</div>
+  <h1 class="text-xl font-bold mb-4">
+    Investigación y análisis de la HTA en Atención Primaria
+  </h1>
+  <input id="nombre" class="border p-2 rounded w-full mb-4" placeholder="Introduce tu nombre">
+  <button onclick="comenzar()" class="bg-blue-300 rounded-full px-6 py-2 hover:bg-yellow-400 hover:text-white">
+    Comenzar
+  </button>
+</div>
+
+<!-- Juego -->
+<div id="juego" class="hidden">
+  <div id="nivel" class="font-bold mb-2"></div>
+  <div id="emoji" class="text-6xl mb-2">🙂</div>
+  <div id="puntuacion" class="mb-1">Puntos: 100</div>
+  <div id="tiempo" class="mb-2 font-semibold text-red-500"></div>
+  <p id="pregunta" class="font-semibold mb-4"></p>
+  <div id="opciones" class="space-y-2"></div>
+  <div id="feedback" class="mt-4 font-semibold"></div>
+</div>
+
+<!-- Final -->
+<div id="final" class="hidden">
+  <div class="text-6xl mb-4">🎉</div>
+  <p id="mensajeFinal" class="mb-4"></p>
+  <button onclick="location.reload()" class="bg-blue-300 rounded-full px-6 py-2 hover:bg-yellow-400 hover:text-white">
+    Finalizar
+  </button>
+</div>
+
+</div>
+
+<script>
+let jugador="", puntos=100, preguntaActual=0, tiempo=120, intervalo;
+
+const preguntas = [
+/* ===== NIVEL 0 ===== */
+{nivel:"Nivel 0 · Búsqueda bibliográfica",p:"¿Dónde consultar la prevalencia real de HTA en población general?",
+o:["Estudios poblacionales oficiales","Redes sociales","Opiniones clínicas"],c:0,
+fc:"Correcto. Los estudios poblacionales permiten estimar prevalencia real.",
+fi:"Las fuentes no científicas no son válidas."},
+
+{nivel:"Nivel 0 · Búsqueda bibliográfica",p:"El diseño más usado para estimar prevalencia es:",
+o:["Transversal","Ensayo clínico","Cohorte"],c:0,
+fc:"Correcto. La prevalencia se mide en un momento concreto.",
+fi:"Otros diseños responden a otras preguntas."},
+
+{nivel:"Nivel 0 · Búsqueda bibliográfica",p:"Cambiar la definición de HTA implica:",
+o:["Cambio en la prevalencia","No afecta","Error metodológico"],c:0,
+fc:"Correcto. Los criterios influyen directamente.",
+fi:"La definición es clave."},
+
+{nivel:"Nivel 0 · Búsqueda bibliográfica",p:"Una revisión rigurosa debe basarse en:",
+o:["Bases científicas y guías","Blogs","Foros"],c:0,
+fc:"Correcto. Garantizan calidad metodológica.",
+fi:"No son fuentes fiables."},
+
+{nivel:"Nivel 0 · Búsqueda bibliográfica",p:"Comparar mis datos con la literatura sirve para:",
+o:["Interpretar resultados","Modificar datos","Evitar análisis"],c:0,
+fc:"Exacto. Contextualiza los hallazgos.",
+fi:"Los datos nunca se modifican."},
+
+/* ===== NIVEL 1 ===== */
+{nivel:"Nivel 1 · Prevalencia",p:"Si 60 de 240 pacientes tienen HTA, la prevalencia es:",
+o:["25%","60%","40%"],c:0,
+fc:"Correcto. Casos/población total.",
+fi:"Revisa el cálculo."},
+
+{nivel:"Nivel 1 · Prevalencia",p:"La prevalencia mide:",
+o:["Magnitud del problema","Causa","Pronóstico"],c:0,
+fc:"Exacto.",
+fi:"No explica causalidad."},
+
+{nivel:"Nivel 1 · Prevalencia",p:"Registros incompletos generan:",
+o:["Infraestimación","Sobreestimación","No afecta"],c:0,
+fc:"Correcto.",
+fi:"Siempre afectan al resultado."},
+
+{nivel:"Nivel 1 · Prevalencia",p:"Para extrapolar resultados necesito:",
+o:["Muestra representativa","Muchos HTA","Solo aleatoriedad"],c:0,
+fc:"Correcto.",
+fi:"El tamaño no elimina sesgos."},
+
+{nivel:"Nivel 1 · Prevalencia",p:"La prevalencia se expresa como:",
+o:["Proporción","Media","Incidencia"],c:0,
+fc:"Exacto.",
+fi:"Son conceptos distintos."},
+
+/* ===== NIVEL 2 ===== */
+{nivel:"Nivel 2 · Estadística descriptiva",p:"La media sirve para:",
+o:["Describir la muestra","Diagnosticar","Inferir causalidad"],c:0,
+fc:"Correcto.",
+fi:"No se usa para diagnóstico."},
+
+{nivel:"Nivel 2 · Estadística descriptiva",p:"La desviación estándar indica:",
+o:["Dispersión","Centro","Frecuencia"],c:0,
+fc:"Muy bien.",
+fi:"No es tendencia central."},
+
+{nivel:"Nivel 2 · Estadística descriptiva",p:"La mediana es útil porque:",
+o:["No se ve afectada por extremos","Siempre es mayor","Igual a la media"],c:0,
+fc:"Correcto.",
+fi:"Cada medida tiene su función."},
+
+{nivel:"Nivel 2 · Estadística descriptiva",p:"Datos muy asimétricos se describen mejor con:",
+o:["Mediana","Media","Moda"],c:0,
+fc:"Exacto.",
+fi:"La media se distorsiona."},
+
+{nivel:"Nivel 2 · Estadística descriptiva",p:"La descriptiva permite:",
+o:["Conocer la muestra","Inferir población","Probar hipótesis"],c:0,
+fc:"Correcto.",
+fi:"Eso es inferencial."},
+
+/* ===== NIVEL 3 – INFERENCIA (CON PREGUNTA AÑADIDA) ===== */
+{nivel:"Nivel 3 · Inferencia poblacional",p:"El IC 95% de una prevalencia indica:",
+o:["Rango plausible poblacional","Valor exacto","Error"],c:0,
+fc:"Correcto.",
+fi:"Nunca es exacto."},
+
+{nivel:"Nivel 3 · Inferencia poblacional",p:"Un IC estrecho refleja:",
+o:["Mayor precisión","Mayor sesgo","Error"],c:0,
+fc:"Exacto.",
+fi:"Indica precisión."},
+
+{nivel:"Nivel 3 · Inferencia poblacional",p:"Si un valor de referencia queda fuera del IC:",
+o:["Existe diferencia estadística","No se interpreta","Es igual"],c:0,
+fc:"Correcto.",
+fi:"El IC permite comparación."},
+
+{nivel:"Nivel 3 · Inferencia poblacional",p:"Un p-valor < 0,05 indica:",
+o:["Asociación significativa","Causalidad","Error"],c:0,
+fc:"Exacto.",
+fi:"No demuestra causalidad."},
+
+{nivel:"Nivel 3 · Inferencia poblacional",
+p:"Si mi prevalencia es 30% (IC 95%: 26–34%) y el valor poblacional es 25%, concluyo que:",
+o:["Existe diferencia estadísticamente significativa","No hay diferencia","No se puede interpretar"],c:0,
+fc:"Correcto. El valor poblacional queda fuera del IC.",
+fi:"El IC permite inferir diferencias."},
+
+/* ===== NIVEL 4 ===== */
+{nivel:"Nivel 4 · Educación sanitaria",p:"¿Dónde hay más HTA según la tabla 2×2?",
+o:["Sin educación sanitaria","Con educación","Es igual"],c:0,
+fc:"Correcto.",
+fi:"Revisa la tabla."},
+
+{nivel:"Nivel 4 · Educación sanitaria",p:"Prueba adecuada para tabla 2×2:",
+o:["Chi-cuadrado","t de Student","Correlación"],c:0,
+fc:"Correcto.",
+fi:"No analiza cualitativas."},
+
+{nivel:"Nivel 4 · Educación sanitaria",p:"Con p = 0,003 concluyo:",
+o:["Asociación significativa","Causalidad","Sin relación"],c:0,
+fc:"Exacto. Asociación ≠ causalidad.",
+fi:"p bajo indica asociación."},
+
+{nivel:"Nivel 4 · Educación sanitaria",p:"El chi-cuadrado compara:",
+o:["Proporciones","Medias","Rangos"],c:0,
+fc:"Correcto.",
+fi:"No compara medias."},
+
+{nivel:"Nivel 4 · Educación sanitaria",p:"La educación sanitaria se asocia a:",
+o:["Menor HTA","Mayor HTA","No influye"],c:0,
+fc:"Correcto.",
+fi:"Según los datos, sí influye."},
+
+/* ===== NIVEL 5 ===== */
+{nivel:"Nivel 5 · Aplicación clínica",p:"Las guías clínicas sirven para:",
+o:["Unificar cuidados","Sustituir juicio clínico","Investigar"],c:0,
+fc:"Correcto.",
+fi:"No sustituyen al profesional."},
+
+{nivel:"Nivel 5 · Aplicación clínica",p:"La HTA debe abordarse desde:",
+o:["Enfoque integral","Solo fármacos","Urgencias"],c:0,
+fc:"Exacto.",
+fi:"Requiere abordaje integral."},
+
+{nivel:"Nivel 5 · Aplicación clínica",p:"Conocer la prevalencia permite:",
+o:["Planificar educación","Diagnosticar","Prescribir"],c:0,
+fc:"Correcto.",
+fi:"No sustituye valoración clínica."},
+
+{nivel:"Nivel 5 · Aplicación clínica",p:"La enfermería comunitaria destaca en:",
+o:["Prevención","Cirugía","Farmacología"],c:0,
+fc:"Exacto.",
+fi:"Su rol es preventivo."},
+
+{nivel:"Nivel 5 · Aplicación clínica",p:"La investigación en consulta mejora:",
+o:["Calidad asistencial","Burocracia","Carga"],c:0,
+fc:"Correcto.",
+fi:"Mejora la práctica clínica."}
+];
+
+/* ===== LÓGICA ===== */
+function comenzar(){
+  jugador=nombre.value.trim();
+  if(!jugador) return alert("Introduce tu nombre");
+  inicio.classList.add("hidden");
+  juego.classList.remove("hidden");
+  cargarPregunta();
+}
+
+function cargarPregunta(){
+  if(preguntaActual>=preguntas.length) return finalizar();
+  tiempo=120;
+  iniciarContador();
+  const q=preguntas[preguntaActual];
+  nivel.innerText=q.nivel;
+  pregunta.innerText=q.p;
+  puntuacion.innerText="Puntos: "+puntos;
+  feedback.innerText="";
+  emoji.innerText=puntos>=130?"🤩":puntos>=80?"🙂":"😢";
+
+  let ops=q.o.map((t,i)=>({t,i})).sort(()=>Math.random()-0.5);
+  opciones.innerHTML="";
+  ops.forEach(op=>{
+    let b=document.createElement("button");
+    b.innerText=op.t;
+    b.className="block w-full bg-blue-200 rounded-full px-4 py-2 hover:bg-green-500 hover:text-white";
+    b.onclick=()=>responder(op.i);
+    opciones.appendChild(b);
+  });
+}
+
+function iniciarContador(){
+  clearInterval(intervalo);
+  tiempo.innerText="⏱ 120 s";
+  intervalo=setInterval(()=>{
+    tiempo.innerText="⏱ "+(--tiempo)+" s";
+    if(tiempo<=0){ clearInterval(intervalo); responder(-1); }
+  },1000);
+}
+
+function responder(i){
+  clearInterval(intervalo);
+  const q=preguntas[preguntaActual];
+  let bonus=Math.floor(tiempo/10);
+  if(i===q.c){ puntos+=10+bonus; feedback.innerText="✅ "+q.fc+" (+"+bonus+")"; }
+  else { puntos-=10; feedback.innerText="❌ "+q.fi; }
+  setTimeout(()=>{ preguntaActual++; cargarPregunta(); },1500);
+}
+
+function finalizar(){
+  juego.classList.add("hidden");
+  final.classList.remove("hidden");
+  mensajeFinal.innerText=`${jugador}, puntuación final: ${puntos}`;
+  let r=JSON.parse(localStorage.getItem("ranking"))||[];
+  r.unshift({nombre:jugador,puntos});
+  r=r.slice(0,10);
+  localStorage.setItem("ranking",JSON.stringify(r));
+  mostrarRanking();
+}
+
+function mostrarRanking(){
+  ranking.innerHTML="";
+  (JSON.parse(localStorage.getItem("ranking"))||[]).forEach(e=>{
+    ranking.innerHTML+=`<li>${e.nombre}: ${e.puntos}</li>`;
+  });
+}
+mostrarRanking();
+</script>
+</body>
+</html>
